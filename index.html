@@ -150,6 +150,11 @@ ul.list{list-style:none;margin:0;padding:0 0 3rem}
 .subj .t{display:flex;flex-direction:column;min-width:0}
 .subj .t b{font:700 .95rem/1.25 var(--head)}
 .subj .t span{font-size:.78rem;color:var(--muted);font-weight:600;letter-spacing:.03em}
+.locked{margin-top:1.25rem;padding:2rem 1.25rem;text-align:center;background:var(--soft);border:1px solid var(--line);border-radius:.75rem}
+.locked svg{color:var(--red)}
+.locked h3{margin:.5rem 0 .25rem;font-size:1.25rem}
+.locked p{color:var(--muted);margin:0 auto 1rem;max-width:34rem}
+.locked .acts{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center}
 .soon{padding:1.25rem;text-align:center;color:var(--muted);background:var(--soft);border:1px dashed var(--line);border-radius:.5rem}
 #viewer{width:min(52rem,calc(100% - 1.5rem))}
 #viewer .vhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;padding:1rem 3.2rem 1rem 1.25rem;border-bottom:3px solid var(--red)}
@@ -392,11 +397,14 @@ dialog::backdrop{background:rgba(20,30,25,.55)}
   <!-- Documents -->
   <section id="pDocs"><div class="wrap">
     <p class="lead">Cours, résumés, sessions et références de chaque niveau. Choisissez un niveau sur l’étagère, ou restez sur « Tout » pour voir tous les documents.</p>
+    <div id="docsLocked" class="locked" hidden></div>
+    <div id="docsOpen" hidden>
     <label for="q" class="sr">Rechercher une matière</label>
     <input id="q" class="search" type="search" placeholder="Rechercher une matière, un code (ex. BF01), une session" autocomplete="off">
     <p class="swipe">Faites glisser l’étagère pour voir tous les niveaux →</p>
     <div class="shelf" id="shelf" role="group" aria-label="Choisir un niveau"></div>
     <div id="docs"></div>
+    </div>
   </div></section>
 
   <!-- Entraînement -->
@@ -526,119 +534,16 @@ const LEVELS = [
 // folders : [identifiant du dossier, nom affiché]
 // items   : [identifiant, nom, 1 = dossier / 0 = fichier]
 // L’identifiant est la suite de lettres après « /folders/ » ou « /d/ » dans le lien Drive.
-const DRIVE = {
-  "GEN": {name:"Ressources générales", folders:[["1mQOYahtK7igzJAEBMLvJ4xz4xuWACXfm","Basics"]], items:[
-    ["131_Ll6hcdFgQiYnna2al0daImyS6IfsS","Résumés importants",1],
-    ["1YODfxFF-Qm83_QIGApVwiTAVFSbJxXMf","Sessions",1],
-    ["170xbrxkfWl_FDbZUsWxUunkM1e4ZQtZy","Conditions d’accès à la Formation Médicale Spécialisée",0],
-    ["1Bg-hrEh35yPJsnNaeOcEGBhsYYNJ_hEn","Objectifs Sciences de base CFMS janvier 27",0]]},
-  "L1": {folders:[["108q6npUBT8v-MWnGcFXXBrcxwqGCUvsh","L1"]], items:[
-    ["1yA-uJZb8sRfjF3hAAeqiEtUOEq5LlH8v","BF01 - Physiologie générale",1],
-    ["1FhIo8pZ5MDQ_dpnlmSfMZUuAhrSidPXA","BH01 - Introduction à l’histologie",1],
-    ["1JBbG6XX5FGVsxlSwEGfAtvvP7hSC1z9C","FB01 - Biologie cellulaire",1],
-    ["1ScCDhBBnMBuyzGBaVm4gZ_qtX0gmDHkv","FB02 - Biologie de la reproduction",1],
-    ["1o_8K2P7o9PZvUJXSq8I8UUgMPOt1r1H4","FC03 - Chimie générale",1],
-    ["1pGmLf9JQtclwo4fgoMGkTua9EinYj0S2","FP01 - Physique biomédicale 1",1],
-    ["1vMF9lECqZNo3JHqjunSWpELM6occmaHV","HS01 - Sociologie et santé",1],
-    ["1qOhqmPiqXRSrc_CGTY7Tb3OlgAJo6qwr","HY01 - Psychologie fondamentale",1],
-    ["15Up7r5TnUyvpOmLXPz2XboMfwnLTCUSX","Reference Anatomy",1],
-    ["198FKthAuIQO-YdkwR7ce6EFWRrE4XF1G","Autres cours L1",1],
-    ["1lFZ7L2JkGeg1De9yAfAjwhFBZ2Efg4eX","Autres infos utiles",1]]},
-  "L2": {folders:[["1jLe-72jdA6XZ7diz4tpjJawantEnkRnT","L2"]], items:[
-    ["1Rh0aKWy9rAtI74STSfYbeABbwKcSI_7j","BA02 - Anatomie",1],
-    ["122Pb7P6ysoR58hKDrqseY0rPFNQf47uu","BC01 - Biochimie",1],
-    ["1_fYpXFT-mzWz8WtC6WJwFanqeYZ_e-ZO","BE01 - Embryologie",1],
-    ["1GskTJcLlnCJc2gsPt46F8j-HBe_68iGK","BM01 - Biologie moléculaire",1],
-    ["1SN-vwb5qHTKgB49eTlFzN9e00VAaeLrR","BP04 - Biophysique",1],
-    ["1ezoyq7z7CRRxihoxylv1WFFtIZHenV97","BX08 - Stage infirmier",1],
-    ["1HFj1w_c5Eoebe3SiFx5scmt9GnR4adGc","FC05 - Chimie organique",1],
-    ["1tKy2wwtwg6LJoAoK4QdpFGQKkBlVM9qc","SS01 - Biostatistique",1],
-    ["1ynYypL8SxN8hJp8IcgbdAfMN5gcS9kI5","Autres infos utiles",1],
-    ["1CkTRQCZSJRZj-_H5Y2bzysS3hZtK5KNl","Tips and tricks L2",0]]},
-  "L3": {folders:[["1hzRdlSREXVxoHJE-9hSEs0VyembDXGb3","L3"]], items:[
-    ["1G7S8QqG4lL-YiqBnCgZmXrNvpt5ErFnl","Anatomie",1],
-    ["1LWo0X_5l82wHve9-uKKITe91_cH3wGPO","BC02 - Biochimie",1],
-    ["1oU-BNe6QZceAp5q-mVvWgCRkMLuxyJU2","BI01 - Système hématopoïétique",1],
-    ["1WU_UZ1K3ZwkOglGAB5LgPrMfg6x7W0-G","BI02 - Système endocrinien",1],
-    ["1UTQtAw1J5PAkjfZR2j5J-bcxIP_jD5SP","BI03 - Nutrition et métabolisme",1],
-    ["14SrPEt34VBWBvsOvOv_GwuK-sL1dJRs6","BI05 - Appareil digestif (gastro)",1],
-    ["1uUJNgsfde-shoCMvGwTMroB0sYtbFmPH","BI07 - Appareil uro-néphrologique",1],
-    ["147E8eiIhS_7DA-i9Mqv8o5hRd78szqSK","BI08 - Appareil génital et reproductif (gynéco)",1],
-    ["13hrIJ5HqjocUdgr4g6UzdZgi14-5aDek","BU01 - Immunologie",1],
-    ["1E_EdaCAAE6my9dIy3ft6jCf11Tn1_C5f","PC01 - Pharmacologie",1],
-    ["1qwBHfb49VT55Cg2ty2z_rs4rymU8Xw0Z","SS02 - Statistique biomédicale",1],
-    ["1m23ViNfyVssHjCnzdXpN6aoMNEg92age","Reconstitution L3",1]]},
-  "L4": {folders:[["1yNE7-mk_tC1lIOO2kPL7vtTBI2pGhXO7","L4"]], items:[
-    ["1L311NluYNuOTkDjOjOLrQzc7TTyNvhPW","Anatomie",1],
-    ["1I7Pa3uWv4J53Cy6CPf125rouJG7GMSjZ","BH09 - Travaux de laboratoire d’histologie",1],
-    ["1ko_j_9dc47rnfn9xShQyJrVmkqWRP0JF","BI04 - Appareil cardiovasculaire",1],
-    ["1VmIWbfPkMFnfT_i2qFuVNdHEIaQreyyv","BI06 - Appareil respiratoire (pneumo)",1],
-    ["18EPdOEOwzc1zcNssd5Es4gOMKE_H6hr9","BI09 - Peau et organes sensoriels (ORL)",1],
-    ["15pJXtooQ1QpftZwEbgJV9-WOkkTpNHOj","BX01 - Système nerveux",1],
-    ["1kv_sXXyuH_TOrgZFaERza2XpPpLJal2C","BX02 - Appareil locomoteur",1],
-    ["1tPOnEM5kCQwaZe8w7zZbZgMJcXEEI16c","BX06 - Examen physique",1],
-    ["1ZVfQ2wqZ7-vM1FWzth2UAHN8frmiCLko","BX08 - Stages infirmiers",1],
-    ["16a71p1G_yUTmHW1VZfYvAIzlU59_3U1h","HAI0 - Intelligence artificielle",1],
-    ["1oHdf25BdOiD9b3WP5wv5E2b0RcfW8-Wj","HC02 - Introduction à la communication",1],
-    ["1u4XwtMCcdgYGNtneIN4lXvLjsJZ5fMPs","HL01 - Droits de l’homme et éducation citoyenne",1],
-    ["1vpfEvoqKcCQie2mTq_05o3hP9h7lViSY","PR01 - Radiologie",1],
-    ["1MH2P9BAbRLWfwsUgBdFJXe1VgzPxobAV","Sessions",1],
-    ["147cviKaEUu2NtUD2BjLm09Ooxt1f5GOj","Langman’s Embryology",0]]},
-  "L5": {folders:[["1dg_sI4Q4Ph4IE8jxWbjCqivLq-YfhSz7","L5"]], items:[
-    ["1VMQBO9MIRYMydZAmIgd-7dT1VCdSNV04","BX09 - Examen clinique",1],
-    ["1iSjvOtqq4U7Pz9nzcSEgKYtHWZZOlOZ2","PF02 - Infectieux",1],
-    ["1Hp-n_nWrZvMIub0F1DstmZhqf98lOGU7","PF03 - Inflammatoire",1],
-    ["1QEI9iJehtY64opiiefeqPbBFK8iQ5zls","PF04 - Néoplasie",1],
-    ["1X2cofzoYQcnxMqJ9qH3On--TM8a5-e0s","PF06 - Neuropathologie",1],
-    ["1rrXjvrUz7XCFnbTWuZopQ90v4_kMshjw","PF08 - Homéostasie",1],
-    ["1QQcryVg0seCKbN2PG3ZRb2Kh971I36_Q","PM01 - Bactériologie médicale",1],
-    ["1cSazs85KJLSuJVfQLufI493B12bh2JGK","PM03 - Parasitologie",1],
-    ["17Zr_bGesZKPKzhZH3pqRMzwsjWSfATBk","PR02 - Anatomie radiologique",1],
-    ["1i_rq3ueOd8Zd28FAILdz0WdcgTfcolu4","PX02 - Biomécanique",1],
-    ["1iOI_0hqG3I592NP-56y1YR3rrObH9UdK","SE01 - Épidémiologie",1],
-    ["1c7SuvIPLRJuTVHi5fpWtQYkZn-XOrnXA","SR01 - Evidence Based Medicine",1],
-    ["12SqXwEqmXDwaXbR8SDqrIGIKzmZ9rjG7","Reconstitution L5",1],
-    ["1uNyCDYzzuzHGBfLe-OFSQgDb9sxjL24g","Programme des examens",0]]},
-  "L6": {folders:[["1PcpK6w9CEFQYD1TpHfl7111t9kAWkdLf","L6"]], items:[
-    ["1pr9oHDCadKAt67pa1HYVQzJUv1BZTZJx","Résumés",1],
-    ["1MBgontky5uXL3Yi40eBNx5KbOmH6peKt","Sessions – Promo 2028",1],
-    ["1gGVr80KnltuJy54HLDOhz2fRrzFzCF-M","Sessions – Promo 2029",1]]},
-  "M1": {folders:[["1ViLve1CBJTW1EmvRP2ULuPZByvf2EatR","M1 · Semestre 1"]], items:[
-    ["1UEXoSI0NllDv5XtzyUnEoGpo57j_f2Ga","Urologie",1],
-    ["1bGHDLwyatO9Qo2xnOvhRJd04N7NprqBT","Gynécologie",1],
-    ["1HhAe-Rp3P2HUHI8joRHvnXAmwWRywHVf","Valeurs biologiques normales",0]]},
-  "M2": {folders:[["1SEqLC0ooNYW55EQOVVCpypNEvh9xauH1","M2 · Semestre 1"],["14qOQWRCcJSicbKzS2_vDanyN-c39qHIr","M2 · Semestre 2"]], items:[
-    ["1IKJOjuyCJP6CoqD55Qnsp7rrDGYUmwdN","Sessions (semestre 1)",1]]},
-  "M3": {folders:[], items:[]},
-  "M4": {folders:[], items:[]},
-  "OF/OO": {folders:[["1iAJhmdJW0hOBSnOj7A-qHC3ztoJXpS8p","OF/OO"]], items:[
-    ["1xDxN7EJBMBZaDsZwM3xO_RvC2prp-GEf","Adolescence",1],
-    ["1QCwAsj64YffXR_Pf7G-05b8aJkoIShm9","Arabe (OO)",1],
-    ["1-EvE8OKtz5aGCCMeCPhs6RTNp8lnaiP_","Base de données",1],
-    ["1yQCwwZ_7uWgFtLC29TLdV1NtmRHzrmSU","Civilisation et patrimoine",1],
-    ["16Vo0fFU2xS9OXKN7g0crimQVTJKiRRmb","Communication",1],
-    ["1fNejTu_OvSVxG1kJghQr0gsAxQ7qK9qP","Engagement citoyen",1],
-    ["1JV94V7u_vh9-19g5JdphGCUYNAbOaRoZ","Gestes de survie",1],
-    ["1idpkIuPoHIOD-rvtZ63OkShm_NK4h4JR","Imagerie médicale",1],
-    ["1dgQJkeJdRwlJ6Blrc8GjPAJJAFkEZ4Io","Neurobiologie",1],
-    ["1h8ByWsqa-60niWoN1q0c_DnB53LTaoSS","Phénicien",1],
-    ["1G4rlQbtK-oRflKWf3lmZQghMP6X8GLTV","Physiologie du sport",1],
-    ["1NEtszXX02aCWYFAp7pBZ1B35DJH8rvHk","Projet de société",1],
-    ["18FapDDdsrY2yEuQQ_PMwJ6cGjjFitMo2","Sexologie",1],
-    ["1QCz2yE2jAGNTcZWny7MBvpo5hY-xrXiI","Tennis de table",1],
-    ["1VxRI1vpnAx1VEuyUzO2JSjJtFYlh1px0","Valeurs de l’USJ",1],
-    ["1-tATEOvCBG8lp14Z6JdC67Kk7JmBqF6Z","Liste des MOO 2024-2025 (1er semestre)",0],
-    ["1rP6usPGnjlw3wdJ5hoDLBdOWkloDoFv-","Booster : réponses aux questions des sessions",0],
-    ["1DffiiS_fQKTMlg62Y4_vLoTukFwB-ARn","Session Booster 2022",0],
-    ["18hBEKhOswd-Z5uxlhR94mavy2rhhPrUY","Examen final nutrition 1re et 2e années 2024-2025 (corrigé)",0],
-    ["12jsCOXnSNbzIsFQzHsKK-OGcV7bC4tSL","Reconstitution base de données 2021",0],
-    ["121WdsTylQi0kMr42A3obPYmI8o74RLOL","OF – Psychologie intra-utérine",0]]}
-};
+// Les liens Drive ne sont pas dans la page : ils sont chiffrés (DRIVE_ENC) et la clé n’est
+// donnée par Firebase qu’aux comptes @net.usj.edu.lb vérifiés (collection « liens », document « cle »).
+// Pour modifier les dossiers : pratique/drive.json, puis python3 build.py.
+let DRIVE = {};
+const DRIVE_ENC = "xX4eLLRUyWcJK9Oo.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";
 
 // Entraînement : banques de questions des sessions précédentes.
 // file : fichier de questions hébergé sur le site ; url : site externe.
 const PRACTICE = {
-  version: 1797775886,
+  version: 1797776591,
   levels: {
     "L5": {url:"https://chemaly-cedres-sessions.netlify.app/", author:"Joseph Chemaly", sub:"Troisième année · PCEM3", subjects:[["SR02","Méthodologie de recherche",93],["PF03","Processus inflammatoire",49],["PR02","Anatomie radiologique",149],["PF06","Système nerveux",146],["PF08","Homéostasie",109],["PF04","Néoplasie",150],["PM03","Parasitologie",247],["PM01","Bactériologie",330]]},
     "L1": {"file": "questions-l1.js", "sub": "Première année · PCEM1", "subjects": [["BF01", "Physiologie générale", 93], ["BH01", "Histologie", 80], ["FB02", "Biologie de la reproduction", 90], ["HY01", "Psychologie fondamentale", 56], ["FB01", "Biologie cellulaire", 150]], "author": "Joseph Chemaly"},
@@ -785,6 +690,46 @@ $("docs").addEventListener("click", e => {
 $("vClose").onclick = () => $("viewer").close();
 $("viewer").addEventListener("close", () => { $("vFrame").src = "about:blank"; });
 $("q").addEventListener("input", e => { dstate.q = e.target.value; renderDocs(); });
+
+/* ---------- Documents réservés ---------- */
+const BIG_LOCK = '<svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3H9z"/></svg>';
+let docsState = "wait";
+function showDocsGate(state){
+  docsState = state;
+  const open = state === "open";
+  $("docsOpen").hidden = !open; $("docsLocked").hidden = open;
+  if(open) return;
+  $("docs").innerHTML = "";
+  const T = {
+    wait: ["Vérification de votre accès…", "", ""],
+    out: ["Documents réservés aux étudiants", `Connectez-vous avec votre adresse universitaire (@${ALLOWED_DOMAIN}) pour voir les cours, résumés et sessions.`, "login"],
+    verify: ["Confirmez votre adresse email", "Cliquez sur le lien reçu par email, puis sur « J’ai confirmé » en haut de la page.", ""],
+    domain: ["Accès réservé", `Seules les adresses @${ALLOWED_DOMAIN} ont accès aux documents. Déconnectez-vous et utilisez votre adresse universitaire.`, ""],
+    error: ["Impossible d’ouvrir les documents", "Vérifiez votre connexion internet, puis rechargez la page.", ""],
+    nofb: ["Connexion indisponible", "Le service de connexion n’a pas pu être chargé. Vérifiez votre connexion internet, puis rechargez la page.", ""]
+  }[state];
+  $("docsLocked").innerHTML = `${BIG_LOCK}<h3>${esc(T[0])}</h3>${T[1] ? `<p>${esc(T[1])}</p>` : ""}`
+    + (T[2] ? `<div class="acts"><button class="btn" type="button" data-auth="in">Se connecter</button><button class="btn ghost" type="button" data-auth="up">Créer un compte</button></div>` : "");
+}
+$("docsLocked").addEventListener("click", e => { const b = e.target.closest("[data-auth]"); if(b) openDlg(b.dataset.auth); });
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function unlockDocs(){
+  if(!user){ DRIVE = {}; return showDocsGate("out"); }
+  if(!domainOk(user.email)){ DRIVE = {}; return showDocsGate("domain"); }
+  if(!user.emailVerified){ DRIVE = {}; return showDocsGate("verify"); }
+  if(docsState === "open") return;
+  showDocsGate("wait");
+  try{
+    const snap = await fb.getDoc(fb.doc(fb.db, "liens", "cle"));
+    const k = snap.exists() && snap.data().k;
+    if(!k) throw new Error("clé absente");
+    const [iv, ct] = DRIVE_ENC.split(".");
+    const key = await crypto.subtle.importKey("raw", b64(k), "AES-GCM", false, ["decrypt"]);
+    const plainBuf = await crypto.subtle.decrypt({name: "AES-GCM", iv: b64(iv)}, key, b64(ct));
+    DRIVE = JSON.parse(new TextDecoder().decode(plainBuf));
+    renderDocs(); showDocsGate("open");
+  }catch(e){ console.error("Documents", e); DRIVE = {}; showDocsGate("error"); }
+}
 
 /* ---------- Académique : entraînement ---------- */
 const PROG_KEY = "cedres-pratique-v1";
@@ -1074,12 +1019,12 @@ $("resendBtn").onclick = async () => {
 };
 $("recheckBtn").onclick = async () => {
   await fb.auth.currentUser.reload(); await fb.auth.currentUser.getIdToken(true);
-  user = fb.auth.currentUser; showAccount();
+  user = fb.auth.currentUser; showAccount(); unlockDocs();
 };
 
 /* ---------- Démarrage ---------- */
 $("yr").textContent = new Date().getFullYear();
-route(); renderEvents(); buildShelf(); renderDocs(); renderPractice();
+route(); renderEvents(); buildShelf(); renderPractice(); showDocsGate("wait");
 (async () => {
   try{
     const [app, auth, store] = await Promise.all([import(FB + "firebase-app.js"), import(FB + "firebase-auth.js"), import(FB + "firebase-firestore.js")]);
@@ -1088,9 +1033,9 @@ route(); renderEvents(); buildShelf(); renderDocs(); renderPractice();
     fb.auth.languageCode = "fr";
     auth.onAuthStateChanged(fb.auth, u => {
       user = u;
-      showAccount();
+      showAccount(); unlockDocs();
     });
-  }catch(e){ console.error("Firebase n’a pas pu être chargé", e); }
+  }catch(e){ console.error("Firebase n’a pas pu être chargé", e); showDocsGate("nofb"); }
 })();
 </script>
 </body>
